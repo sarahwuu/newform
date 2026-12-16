@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yarn name hero</title>
-<meta name="claude:search" content="An animated hero intro for a designer's portfolio. Under the words hey im, a ball of yarn rolls in and unwinds, its strand writing the name sarah in one continuous cursive line while the ball shrinks to a small knot, then a tagline about untangling problems fades in. Off-white grid paper, charcoal ink, small nav and side notes, with a replay button.">
+<meta name="claude:search" content="An animated hero intro for a designer's portfolio. Under the words hey im, a tangled knot of yarn sits on the page, then its strand pulls loose from one end and settles into the name sarah in one continuous cursive line, then a tagline about untangling problems fades in. Off-white grid paper, charcoal ink, small nav and side notes, with a replay button.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
@@ -46,9 +46,8 @@ svg{display:block;width:100%;height:auto;overflow:visible}
       <h1>
         <span class="sr">sarah!</span>
         <svg viewBox="-70 40 670 215" aria-hidden="true">
-          <defs><clipPath id="clip"><circle r="44"/></clipPath></defs>
           <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="11">
-            <path id="strand" stroke="var(--ink)" d="
+            <path id="strand" stroke="var(--ink)" data-name="
               M30 222 C70 150 120 70 165 70 C120 55 70 80 80 115 C90 150 150 160 145 200 C140 240 70 240 55 210
               C80 225 150 220 190 180 C200 160 220 150 238 158
               C215 140 180 155 182 190 C184 225 225 225 238 160 C234 195 236 222 255 222 C270 222 280 200 290 175
@@ -56,18 +55,9 @@ svg{display:block;width:100%;height:auto;overflow:visible}
               C345 205 375 150 420 160 C395 140 362 158 364 190 C366 225 408 225 420 160 C416 195 418 222 437 222 C450 222 458 210 462 195
               C470 150 490 70 480 60 C470 50 455 80 462 140 C465 180 462 205 462 222
               C470 180 490 155 505 160 C520 165 515 200 520 222 C525 230 540 222 552 208"/>
-            <path id="ply" stroke="var(--hi)" stroke-opacity=".28" stroke-width="7"/>
+            <path id="ply" stroke="var(--hi)" stroke-opacity=".28" stroke-width="7" stroke-dasharray="2 7"/>
           </g>
           <g id="bang" fill="var(--ink)" opacity="0"><path d="M566 86 L581 86 L575 186 L571 186Z"/><circle cx="573" cy="214" r="9"/></g>
-          <g id="ball">
-            <g id="spin">
-              <circle r="44" fill="var(--ink)"/>
-              <g clip-path="url(#clip)" fill="none" stroke="var(--ply)" stroke-width="4">
-                <path d="M-50 -18C-20 -40 20 -40 50 -18M-50 0C-20 -22 20 -22 50 0M-50 18C-20 -4 20 -4 50 18M-50 36C-20 14 20 14 50 36"/>
-                <path d="M-12 -50C-34 -20 -34 20 -12 50M8 -50C-14 -20 -14 20 8 50M28 -50C6 -20 6 20 28 50" stroke="var(--hi)" stroke-width="3"/>
-              </g>
-            </g>
-          </g>
         </svg>
       </h1>
       <p class="tag" id="tag">a designer who loves untangling problems big or small</p>
@@ -82,69 +72,78 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 <script>
 {
   const $ = id => document.getElementById(id);
-  const strand = $('strand'), ply = $('ply'), ball = $('ball'), spin = $('spin'), tag = $('tag'), bang = $('bang');
-  ply.setAttribute('d', strand.getAttribute('d'));
-  const L = strand.getTotalLength();
+  const strand = $('strand'), ply = $('ply'), tag = $('tag'), bang = $('bang');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const R = 44, rollIn = 600, write = 2800, from = 300;
-  const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-  tag.innerHTML = tag.textContent.split(' ').map(w => `<span>${w}</span>`).join(' ');
+  const N = 520, hold = 900, pull = 2600, spread = .55;
+  const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+
+  // Target: the name, sampled evenly along its length
+  const guide = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  guide.setAttribute('d', strand.dataset.name);
+  const GL = guide.getTotalLength();
+  const name = Array.from({ length: N }, (_, i) => { const p = guide.getPointAtLength(i / (N - 1) * GL); return [p.x, p.y]; });
+
+  // Start: a knotted scribble of the same thread, with loose tails at both ends
+  const cx = 285, cy = 150, tail = 0.06;
+  const knot = name.map((_, i) => {
+    const u = i / (N - 1);
+    if (u < tail) { const k = u / tail; const a = knotAt(0); return [a[0] - (1 - k) * 170, a[1] + (1 - k) * 70 * Math.sin(k * 3)]; }
+    if (u > 1 - tail) { const k = (u - 1 + tail) / tail; const a = knotAt(1); return [a[0] + k * 150, a[1] + k * 60 + 20 * Math.sin(k * 4)]; }
+    return knotAt((u - tail) / (1 - 2 * tail));
+  });
+  function knotAt(v) {
+    const t = v * Math.PI * 2 * 3;
+    return [cx + 70 * Math.sin(7 * t / 3) + 38 * Math.sin(13 * t / 3 + 1) + 22 * Math.cos(2 * t),
+            cy + 58 * Math.cos(5 * t / 3) + 30 * Math.sin(11 * t / 3 + 2) + 14 * Math.sin(3 * t)];
+  }
+
+  const tagWords = tag.textContent.split(' ');
+  tag.innerHTML = tagWords.map(w => `<span>${w}</span>`).join(' ');
   const words = [...tag.children];
-  strand.style.strokeDasharray = `${L} ${L}`;
   let raf = 0;
 
-  // Draw the unwound length of yarn; the ply texture follows it
-  function draw(len) {
-    strand.style.strokeDashoffset = L - len;
-    const d = [];
-    for (let s = 0; s + 9 < len; s += 9) d.push(2, 7);
-    d.push(0, L * 2);
-    ply.style.strokeDasharray = d.join(' ');
+  function render(pts) {
+    const d = 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+    strand.setAttribute('d', d); ply.setAttribute('d', d);
   }
-  // Ball sits on the pen tip, shrinking as it unwinds and spinning as it travels
-  function ballAt(x, y, scale, travelled) {
-    ball.setAttribute('transform', `translate(${x} ${y - R * scale * .35}) scale(${scale})`);
-    spin.setAttribute('transform', `rotate(${travelled / (R * scale) * 57.3})`);
+  // Each point lets go in turn from the start of the thread, so it reads as being pulled loose
+  function frame(k, wob) {
+    render(name.map((n, i) => {
+      const a = knot[i], u = i / (N - 1);
+      const e = ease(Math.min(Math.max((k * (1 + spread) - u * spread), 0), 1));
+      const w = wob * (1 - e);
+      return [a[0] + (n[0] - a[0]) * e + w * Math.sin(i * .13 + wob * 9), a[1] + (n[1] - a[1]) * e + w * Math.cos(i * .11 + wob * 7)];
+    }));
   }
 
   function showTag(instant) {
-    bang.animate([{ opacity: 0, transform: 'translateY(-18px)' }, { opacity: 1, transform: 'none' }],
-      { duration: instant ? 0 : 420, easing: 'cubic-bezier(.3,1.6,.5,1)', fill: 'both' });
-    ball.animate([{ opacity: 1 }, { opacity: 0 }], { duration: instant ? 0 : 400, fill: 'both' });
-    words.forEach((w, i) => w.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
-      { duration: instant ? 0 : 420, delay: instant ? 0 : 200 + i * 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }));
+    const o = (d, delay = 0) => ({ duration: instant ? 0 : d, delay: instant ? 0 : delay, fill: 'both', easing: 'cubic-bezier(.2,.8,.2,1)' });
+    bang.animate([{ opacity: 0, transform: 'translateY(-18px)' }, { opacity: 1, transform: 'none' }], { ...o(420), easing: 'cubic-bezier(.3,1.6,.5,1)' });
+    words.forEach((w, i) => w.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], o(420, 200 + i * 60)));
   }
 
   function reset() {
     cancelAnimationFrame(raf);
-    [bang, ball, ...words].forEach(el => el.getAnimations().forEach(a => a.cancel()));
-    bang.style.opacity = 0;
-    words.forEach(w => w.style.opacity = 0);
+    [bang, ...words].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+    bang.style.opacity = 0; words.forEach(w => w.style.opacity = 0);
   }
 
-  function finalState() { reset(); draw(L); ballAt(0, 0, 0, 0); ball.style.opacity = 0; showTag(true); }
+  function finalState() { reset(); render(name); bang.style.opacity = 1; words.forEach(w => w.style.opacity = 1); }
 
   function play() {
     reset();
-    ball.style.opacity = 1;
-    const p0 = strand.getPointAtLength(0);
     const t0 = performance.now();
     const step = now => {
       const t = now - t0;
-      if (t < rollIn) {
-        const k = 1 - (1 - t / rollIn) ** 3, back = (1 - k) * from;
-        draw(0); ballAt(p0.x - back, p0.y, 1, -back);
-      } else {
-        const k = Math.min((t - rollIn) / write, 1), len = ease(k) * L, p = strand.getPointAtLength(len);
-        draw(len); ballAt(p.x, p.y, 1 - .75 * ease(k), len);
-        if (k === 1) return showTag();
-      }
+      if (t < hold) frame(0, 2 + Math.sin(t / 160) * 1.5);
+      else { const k = Math.min((t - hold) / pull, 1); frame(k, 2); if (k === 1) { render(name); return showTag(); } }
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
   }
 
   $('replay').addEventListener('click', () => still ? finalState() : play());
+  frame(0, 0);
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => still ? finalState() : play());
 }
 </script>
