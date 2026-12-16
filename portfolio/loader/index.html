@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thread loaders</title>
+<meta name="claude:search" content="A loading animation for a designer's portfolio. A thin charcoal thread lies tangled in a knot on off-white paper, both ends snap outward until it pulls into a straight line, and the line splits open to reveal the portfolio hero with a script name and tagline. A second version untangles the thread into the name instead.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafaf9,#1b1d22);--ink:light-dark(#2b2f38,#f1f0ec);--soft:light-dark(#6b6f78,#a9abb2);--line:light-dark(#ececea,#26282e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px}
+.page{min-height:100%;display:grid;grid-template-rows:auto 1fr auto;padding:0 max(5vw,16px)}
+nav{display:flex;justify-content:space-between;align-items:center;padding-block:28px;font-size:18px}
+nav .logo{font:36px/1 "Pinyon Script",cursive}
+nav ul{display:flex;gap:clamp(18px,4vw,54px);list-style:none;margin:0;padding:0}
+nav a{color:inherit;text-decoration:none;padding-block:4px}
+nav a[aria-current]{border-bottom:2px solid}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);align-items:end;gap:32px;padding-block:6vh}
+.hey{margin:0 0 0 .3em;font-size:clamp(30px,4.4vw,58px);line-height:1;font-weight:500}
+h1{margin:0;font:400 clamp(88px,13vw,190px)/1 "Pinyon Script",cursive;white-space:nowrap}
+h1 b{font:500 .45em "DM Sans",sans-serif;margin-left:.05em}
+.tag{margin:.4em 0 0 .3em;font-size:clamp(18px,2vw,24px);line-height:1.35;max-width:40ch}
+.notes{display:grid;gap:18px;font-size:clamp(16px,1.5vw,20px);padding-bottom:6px}
+.notes p{margin:0}.notes small{display:block;color:var(--soft);font-size:.82em}
+.foot{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;position:relative;padding-block:20px 28px;color:var(--soft)}
+.ver{display:flex;gap:8px;align-items:center}
+.ver a,.ver button{min-height:44px;display:inline-grid;place-items:center;padding:0 16px;border:1.5px solid var(--ink);border-radius:99px;background:var(--bg);color:var(--ink);font:500 15px "DM Sans",sans-serif;text-decoration:none;cursor:pointer}
+.ver [aria-current],.ver button:hover,.ver a:hover{background:var(--ink);color:var(--bg)}
+.ver :focus-visible{outline:3px solid var(--soft);outline-offset:3px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+
+/* Loader */
+.ld{position:fixed;inset:0;z-index:10;cursor:pointer}
+.ld i{position:absolute;left:0;right:0;height:50.5%;background:var(--bg)}
+.ld i:first-child{top:0}.ld i:nth-child(2){bottom:0}
+.ld canvas{position:absolute;inset:0;width:100%;height:100%}
+.ld[hidden]{display:none}
+.ld{animation:bye 0s 7s forwards}@keyframes bye{to{visibility:hidden}}
+</style>
+</head>
+<body>
+<div class="page">
+  <nav><span class="logo">sw</span><ul><li><a href="#" aria-current="page">work</a></li><li><a href="#">about</a></li><li><a href="#">resume</a></li></ul></nav>
+  <main class="hero" id="hero">
+    <div>
+      <p class="hey">hey im</p>
+      <h1>sarah<b>!</b></h1>
+      <p class="tag">a designer who loves untangling problems big or small</p>
+    </div>
+    <div class="notes">
+      <p><small>grounded in/</small>shipping fast, w/ small teams</p>
+      <p><small>currently/</small>a product designer @aquerius</p>
+    </div>
+  </main>
+  <div class="foot">
+    <div class="ver"><a href="index.html" aria-current="page">Pull to line</a><a href="name.html">Spell the name</a><button id="replay" type="button">Replay</button></div>
+  </div>
+</div>
+<i id="sw" style="color:var(--ink)" hidden></i>
+<div class="ld" id="ld" aria-hidden="true"><i id="top"></i><i id="bot"></i><canvas id="c"></canvas></div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const ld = $('ld'), cv = $('c'), ctx = cv.getContext('2d'), hero = $('hero');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const HOLD = 250, PULL = 1300, OPEN = 700, ITER = 50, FRICTION = .88;
+  const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+  const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+  let W, H, n, s, X, Y, PX, PY, A0, B0, A1, B1, lineY, t0, raf = 0, ink, opened = false, seed = 11;
+
+  const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+  // A loose knot with short wavy tails, resampled to equal spacing
+  function build() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const rand = rng(seed), cx = W / 2, cy = H / 2, R = Math.min(W, H) * .2, st = 3, raw = [];
+    lineY = cy;
+    for (let x = cx - R * 2.6; x < cx - R * .7; x += st) raw.push([x, cy + Math.sin(x / 40) * 10]);
+    let [x, y] = raw[raw.length - 1], head = 0, turn = 0;
+    const steps = Math.round(R * 16 / st);
+    for (let k = 0; k < steps; k++) {
+      turn = turn * .95 + (rand() - .5) * .08;
+      const d = Math.hypot(cx - x, cy - y);
+      let want = Math.atan2(cy - y, cx - x) - head; want = Math.atan2(Math.sin(want), Math.cos(want));
+      if (k > steps - 90) { let w = Math.atan2(cy - y, cx + R * 1.2 - x) - head; head += Math.atan2(Math.sin(w), Math.cos(w)) * .1; }
+      head += turn + want * (d > R * .55 ? d / R * .05 : 0);
+      x += Math.cos(head) * st; y += Math.sin(head) * st; raw.push([x, y]);
+    }
+    while (x < cx + R * 2.6) { x += st; y += (cy + Math.sin(x / 40) * 10 - y) * .1; raw.push([x, y]); }
+
+    s = Math.max(4, W / 260);
+    const pts = [raw[0]]; let carry = 0;
+    for (let i = 1; i < raw.length; i++) {
+      let [ax, ay] = raw[i - 1]; const [bx, by] = raw[i]; let d = Math.hypot(bx - ax, by - ay);
+      while (carry + d >= s) { const k = (s - carry) / d; ax += (bx - ax) * k; ay += (by - ay) * k; d = Math.hypot(bx - ax, by - ay); pts.push([ax, ay]); carry = 0; }
+      carry += d;
+    }
+    n = pts.length; X = new Float32Array(n); Y = new Float32Array(n);
+    pts.forEach(([a, b], i) => { X[i] = a; Y[i] = b; }); PX = X.slice(); PY = Y.slice();
+    A0 = [X[0], Y[0]]; B0 = [X[n - 1], Y[n - 1]];
+    const span = n * s; A1 = [cx - span / 2, lineY]; B1 = [cx + span / 2, lineY];
+    ink = getComputedStyle($('sw')).color;
+  }
+
+  function sim(k) {
+    const e = ease(k);
+    for (let i = 0; i < n; i++) { const vx = (X[i] - PX[i]) * FRICTION, vy = (Y[i] - PY[i]) * FRICTION; PX[i] = X[i]; PY[i] = Y[i]; X[i] += vx; Y[i] += vy; }
+    const a = [A0[0] + (A1[0] - A0[0]) * e, A0[1] + (A1[1] - A0[1]) * e], b = [B0[0] + (B1[0] - B0[0]) * e, B0[1] + (B1[1] - B0[1]) * e];
+    for (let it = 0; it < ITER; it++) {
+      X[0] = a[0]; Y[0] = a[1]; X[n - 1] = b[0]; Y[n - 1] = b[1];
+      const fwd = it % 2 === 0;
+      for (let q = 0; q < n - 1; q++) {
+        const i = fwd ? q : n - 2 - q, dx = X[i + 1] - X[i], dy = Y[i + 1] - Y[i], d = Math.hypot(dx, dy) || 1e-6, f = (d - s) / d * .5;
+        X[i] += dx * f; Y[i] += dy * f; X[i + 1] -= dx * f; Y[i + 1] -= dy * f;
+      }
+    }
+    // In the last stretch, ease every point onto the line so it always ends perfectly taut
+    const pull = smooth(.6, 1, k);
+    if (pull) for (let i = 0; i < n; i++) { Y[i] += (lineY - Y[i]) * pull * .35; X[i] += (A1[0] + i * s - X[i]) * pull * pull * .2; }
+  }
+
+  function draw(alpha) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalAlpha = alpha; ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.5, W / 900); ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(X[0], Y[0]);
+    for (let i = 1; i < n - 1; i++) ctx.quadraticCurveTo(X[i], Y[i], (X[i] + X[i + 1]) / 2, (Y[i] + Y[i + 1]) / 2);
+    ctx.lineTo(X[n - 1], Y[n - 1]); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+
+  // The thread snaps taut, then the page splits open along it
+  function open() {
+    if (opened) return; opened = true;
+    const o = { duration: OPEN, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' };
+    $('top').animate([{ transform: 'none' }, { transform: 'translateY(-101%)' }], o);
+    $('bot').animate([{ transform: 'none' }, { transform: 'translateY(101%)' }], o);
+    cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
+    hero.animate([{ opacity: 0, transform: 'translateY(16px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: OPEN + 200, delay: 120, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' })
+      .finished.then(() => { if (opened) ld.hidden = true; });
+  }
+
+  function play() {
+    cancelAnimationFrame(raf); opened = false; seed++;
+    [ld, $('top'), $('bot'), cv, hero].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+    ld.hidden = false; ld.style.animation = 'none'; build(); draw(1);
+    t0 = performance.now();
+    const step = now => {
+      const t = now - t0, k = Math.min(Math.max((t - HOLD) / PULL, 0), 1);
+      sim(k); draw(1);
+      if (k === 1) return open();
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  }
+
+  function skip() { cancelAnimationFrame(raf); open(); }
+  ld.addEventListener('click', skip);
+  addEventListener('keydown', e => { if (!ld.hidden && !opened) skip(); });
+  $('replay').addEventListener('click', play);
+
+  // Once per visit; never for people who prefer less motion
+  let seen = false;
+  try { seen = !!sessionStorage.getItem('sw-loader'); sessionStorage.setItem('sw-loader', '1'); } catch (e) {}
+  if (still || seen) ld.hidden = true;
+  else (document.fonts ? document.fonts.ready : Promise.resolve()).then(play);
+}
+</script>
+</body>
+</html>

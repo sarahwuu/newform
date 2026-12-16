@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thread hero</title>
+<meta name="claude:search" content="A portfolio hero for a designer with a thin charcoal thread tangled in a loose knot beside the script name. The thread stays tangled until the visitor grabs it and pulls it straight, and it shies away from the cursor. A small script hint says pull the thread. Off-white grid paper, charcoal ink, tagline about untangling problems.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafaf9,#1b1d22);--ink:light-dark(#2b2f38,#f1f0ec);--soft:light-dark(#6b6f78,#a9abb2);--line:light-dark(#ececea,#26282e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px}
+.page{min-height:100%;display:grid;grid-template-rows:auto 1fr auto;padding:0 max(5vw,16px)}
+nav{display:flex;justify-content:space-between;align-items:center;padding-block:28px;font-size:18px}
+nav .logo{font:36px/1 "Pinyon Script",cursive}
+nav ul{display:flex;gap:clamp(18px,4vw,54px);list-style:none;margin:0;padding:0}
+nav a{color:inherit;text-decoration:none;padding-block:4px}
+nav a[aria-current]{border-bottom:2px solid}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);align-items:end;gap:32px;padding-block:6vh}
+.hey{margin:0 0 0 .3em;font-size:clamp(30px,4.4vw,58px);line-height:1;font-weight:500}
+h1{margin:0;font:400 clamp(88px,13vw,190px)/1 "Pinyon Script",cursive;white-space:nowrap}
+h1 b{font:500 .45em "DM Sans",sans-serif;margin-left:.05em}
+.tag{margin:.4em 0 0 .3em;font-size:clamp(18px,2vw,24px);line-height:1.35;max-width:40ch}
+.now{margin:.9em 0 0 .3em;color:var(--soft);font-size:clamp(15px,1.4vw,18px)}
+#hint{position:absolute;z-index:1;margin:0;translate:-50% 0;font:28px/1 "Pinyon Script",cursive;color:var(--soft);pointer-events:none;transition:opacity .6s}
+#hint.gone{opacity:0}
+body.can{cursor:grab}
+.foot{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;position:relative;padding-block:20px 28px;color:var(--soft)}
+.ver{display:flex;gap:8px;align-items:center}
+.ver a,.ver button{min-height:44px;display:inline-grid;place-items:center;padding:0 16px;border:1.5px solid var(--ink);border-radius:99px;background:var(--bg);color:var(--ink);font:500 15px "DM Sans",sans-serif;text-decoration:none;cursor:pointer}
+.ver [aria-current],.ver button:hover,.ver a:hover{background:var(--ink);color:var(--bg)}
+.ver :focus-visible{outline:3px solid var(--soft);outline-offset:3px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+
+.page{position:relative}
+.page>*{position:relative;z-index:1}
+#c{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+body.drag,body.drag *{cursor:grabbing!important;user-select:none}
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <canvas id="c" aria-hidden="true"></canvas>
+  <p class="hint" id="hint" aria-hidden="true">pull the thread</p>
+  <nav><span class="logo">sw</span><ul><li><a href="#" aria-current="page">work</a></li><li><a href="#">about</a></li><li><a href="#">resume</a></li></ul></nav>
+  <main class="hero" id="hero">
+    <div>
+      <p class="hey">hey im</p>
+      <h1>sarah<b>!</b></h1>
+      <p class="tag">a designer who loves untangling problems big or small</p>
+      <p class="now">currently a product designer @aquerius · shipping fast, w/ small teams</p>
+    </div>
+  </main>
+  <div class="foot">
+    <span aria-hidden="true">↓</span>
+    <div class="ver"><button id="replay" type="button">New tangle</button></div>
+  </div>
+</div>
+<i id="sw1" style="color:var(--ink)" hidden></i><i id="sw2" style="color:rgb(43 47 56/.1)" hidden></i>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const page = $('page'), cv = $('c'), ctx = cv.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const PULL_DIST = 1.3, ITER = 90, FRICTION = .88, SLACK = 1.07;
+  const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+  const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  let pulled = 0, hover = false, W, H, n, s, X, Y, PX, PY, A0, B0, A1, B1, grab = -1, ptr = [0, 0], t0, seed = 7, ink, shade;
+
+  // Wavy tail from one point to another, with an optional loose loop along the way
+  function tail(raw, a, b, loopAt, r, ph) {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), steps = Math.ceil(len / 3);
+    const nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len;
+    let looped = loopAt == null;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps, fade = Math.min(1, Math.min(u, 1 - u) * 4), w = Math.sin(u * len / 70 + ph) * 14 * fade;
+      const x = a[0] + (b[0] - a[0]) * u + nx * w, y = a[1] + (b[1] - a[1]) * u + ny * w;
+      raw.push([x, y]);
+      if (!looped && u > loopAt) { looped = true; for (let t = 0; t < Math.PI * 2; t += 3 / r) raw.push([x + r * Math.sin(t), y - r * (1 - Math.cos(t))]); }
+    }
+  }
+
+  function build() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = page.clientWidth; H = page.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const rand = rng(seed), wide = W > 760;
+    // The knot sits in the open right half of the hero (below the text on phones)
+    const cx = wide ? W * .7 : W * .6, cy = wide ? H * .45 : H * .37, R = Math.min(W, H) * (wide ? .17 : .11), raw = [];
+    const enter = [-W * .06, wide ? H * .2 : H * .3], exit = [W * 1.06, wide ? H * .62 : H * .44];
+    Object.assign($('hint').style, { left: cx + 'px', top: cy + R * 1.25 + 14 + 'px' });
+
+    tail(raw, enter, [cx - R * .8, cy], null, 0, rand() * 6);
+    let [x, y] = raw[raw.length - 1], head = 0, turn = 0;
+    const steps = Math.round(R * 32 / 3);
+    for (let k = 0; k < steps; k++) {
+      turn = turn * .95 + (rand() - .5) * .07;
+      const d = Math.hypot(cx - x, cy - y);
+      let want = Math.atan2(cy - y, cx - x) - head; want = Math.atan2(Math.sin(want), Math.cos(want));
+      if (k > steps - 100) { const w = Math.atan2(cy - y, cx + R * 1.3 - x) - head; head += Math.atan2(Math.sin(w), Math.cos(w)) * .1; }
+      head += turn + want * (d > R * .55 ? d / R * .045 : 0);
+      x += Math.cos(head) * 3; y += Math.sin(head) * 3; raw.push([x, y]);
+    }
+    tail(raw, [x, y], exit, .55, Math.max(14, W * .022), rand() * 6);
+
+    // Resample so every segment has the same rest length
+    s = Math.max(4, W / 260);
+    const pts = [raw[0]]; let carry = 0;
+    for (let i = 1; i < raw.length; i++) {
+      let [ax, ay] = raw[i - 1]; const [bx, by] = raw[i]; let d = Math.hypot(bx - ax, by - ay);
+      while (carry + d >= s) { const k = (s - carry) / d; ax += (bx - ax) * k; ay += (by - ay) * k; d = Math.hypot(bx - ax, by - ay); pts.push([ax, ay]); carry = 0; }
+      carry += d;
+    }
+    n = pts.length; X = new Float32Array(n); Y = new Float32Array(n);
+    pts.forEach(([a, b], i) => { X[i] = a; Y[i] = b; }); PX = X.slice(); PY = Y.slice();
+
+    // Pull the ends apart along the thread's own direction, leaving a little slack for a soft wave
+    A0 = [X[0], Y[0]]; B0 = [X[n - 1], Y[n - 1]];
+    const dx = B0[0] - A0[0], dy = B0[1] - A0[1], d = Math.hypot(dx, dy), span = n * s / SLACK;
+    const mx = (A0[0] + B0[0]) / 2, my = (A0[1] + B0[1]) / 2;
+    A1 = [mx - dx / d * span / 2, my - dy / d * span / 2]; B1 = [mx + dx / d * span / 2, my + dy / d * span / 2];
+    ink = getComputedStyle($('sw1')).color; shade = getComputedStyle($('sw2')).color;
+    t0 = performance.now();
+  }
+
+  function step(now) {
+    const k = ease(Math.min(pulled / (W * PULL_DIST), 1));
+    $('hint').classList.toggle('gone', pulled > 20);
+    const a = [A0[0] + (A1[0] - A0[0]) * k, A0[1] + (A1[1] - A0[1]) * k], b = [B0[0] + (B1[0] - B0[0]) * k, B0[1] + (B1[1] - B0[1]) * k];
+    for (let i = 0; i < n; i++) { const vx = (X[i] - PX[i]) * FRICTION, vy = (Y[i] - PY[i]) * FRICTION; PX[i] = X[i]; PY[i] = Y[i]; X[i] += vx; Y[i] += vy; }
+    // The thread shies away from a nearby cursor
+    if (hover && grab < 0) for (let i = 1; i < n - 1; i++) {
+      const dx = X[i] - ptr[0], dy = Y[i] - ptr[1], d = Math.hypot(dx, dy);
+      if (d < 50 && d > .1) { const f = (50 - d) / d * .12; X[i] += dx * f; Y[i] += dy * f; }
+    }
+    for (let it = 0; it < ITER; it++) {
+      X[0] = a[0]; Y[0] = a[1]; X[n - 1] = b[0]; Y[n - 1] = b[1];
+      if (grab >= 0) { X[grab] = ptr[0]; Y[grab] = ptr[1]; }
+      const fwd = it % 2 === 0;
+      for (let q = 0; q < n - 1; q++) {
+        const i = fwd ? q : n - 2 - q, dx = X[i + 1] - X[i], dy = Y[i + 1] - Y[i], d = Math.hypot(dx, dy) || 1e-6, f = (d - s) / d * .5;
+        X[i] += dx * f; Y[i] += dy * f; X[i + 1] -= dx * f; Y[i + 1] -= dy * f;
+      }
+    }
+  }
+
+  function trace(ox, oy) {
+    ctx.beginPath(); ctx.moveTo(X[0] + ox, Y[0] + oy);
+    for (let i = 1; i < n - 1; i++) ctx.quadraticCurveTo(X[i] + ox, Y[i] + oy, (X[i] + X[i + 1]) / 2 + ox, (Y[i] + Y[i + 1]) / 2 + oy);
+    ctx.lineTo(X[n - 1] + ox, Y[n - 1] + oy);
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H); ctx.lineCap = ctx.lineJoin = 'round';
+    const w = Math.max(1.4, W / 900);
+    trace(.8, 2); ctx.strokeStyle = shade; ctx.lineWidth = w * 1.3; ctx.stroke();
+    trace(0, 0); ctx.strokeStyle = ink; ctx.lineWidth = w; ctx.stroke();
+  }
+  function loop(now) { step(now); draw(); requestAnimationFrame(loop); }
+
+  // Grab the thread anywhere on the hero; clicks elsewhere (links, buttons) work as normal
+  const at = e => { const r = page.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const nearest = (p, r) => { let best = r * r, hit = -1; for (let i = 1; i < n - 1; i++) { const d = (X[i] - p[0]) ** 2 + (Y[i] - p[1]) ** 2; if (d < best) { best = d; hit = i; } } return hit; };
+  addEventListener('pointerdown', e => {
+    if (e.target.closest('a,button')) return;
+    const p = at(e), hit = nearest(p, e.pointerType === 'touch' ? 30 : 22);
+    if (hit < 0) return;
+    grab = hit; ptr = p; document.body.classList.add('drag'); e.preventDefault();
+  });
+  addEventListener('pointermove', e => {
+    const p = at(e);
+    if (grab >= 0) pulled += Math.hypot(p[0] - ptr[0], p[1] - ptr[1]);
+    ptr = p; hover = e.pointerType === 'mouse';
+    if (hover && grab < 0) document.body.classList.toggle('can', !e.target.closest('a,button') && nearest(p, 22) >= 0);
+  });
+  document.addEventListener('pointerleave', () => { hover = false; });
+  addEventListener('touchstart', e => { const t = e.touches[0]; if (nearest(at(t), 30) >= 0) e.preventDefault(); }, { passive: false });
+  const drop = () => { grab = -1; document.body.classList.remove('drag'); };
+  addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+
+  $('replay').addEventListener('click', () => { seed++; pulled = 0; build(); });
+  let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(build, 150); }).observe(page);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', build);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { build(); requestAnimationFrame(loop); });
+}
+</script>
+</body>
+</html>
