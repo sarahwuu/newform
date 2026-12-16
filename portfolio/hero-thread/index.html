@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thread hero</title>
-<meta name="claude:search" content="A portfolio hero for a designer with a thin charcoal thread tangled in a loose knot beside the script name. Shortly after load the thread's ends pull outward and it untangles into a soft wave running across the hero, and visitors can grab and drag it. Off-white grid paper, charcoal ink, tagline about untangling problems.">
+<meta name="claude:search" content="A portfolio hero for a designer with a thin charcoal thread tangled in a loose knot beside the script name. The thread stays tangled until the visitor grabs it and pulls it straight, and it shies away from the cursor. A small script hint says pull the thread. Off-white grid paper, charcoal ink, tagline about untangling problems.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Pinyon+Script&display=swap" rel="stylesheet">
@@ -26,8 +26,10 @@ nav a[aria-current]{border-bottom:2px solid}
 h1{margin:0;font:400 clamp(88px,13vw,190px)/1 "Pinyon Script",cursive;white-space:nowrap}
 h1 b{font:500 .45em "DM Sans",sans-serif;margin-left:.05em}
 .tag{margin:.4em 0 0 .3em;font-size:clamp(18px,2vw,24px);line-height:1.35;max-width:40ch}
-.notes{display:grid;gap:18px;font-size:clamp(16px,1.5vw,20px);padding-bottom:6px}
-.notes p{margin:0}.notes small{display:block;color:var(--soft);font-size:.82em}
+.now{margin:.9em 0 0 .3em;color:var(--soft);font-size:clamp(15px,1.4vw,18px)}
+#hint{position:absolute;z-index:1;margin:0;translate:-50% 0;font:28px/1 "Pinyon Script",cursive;color:var(--soft);pointer-events:none;transition:opacity .6s}
+#hint.gone{opacity:0}
+body.can{cursor:grab}
 .foot{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;position:relative;padding-block:20px 28px;color:var(--soft)}
 .ver{display:flex;gap:8px;align-items:center}
 .ver a,.ver button{min-height:44px;display:inline-grid;place-items:center;padding:0 16px;border:1.5px solid var(--ink);border-radius:99px;background:var(--bg);color:var(--ink);font:500 15px "DM Sans",sans-serif;text-decoration:none;cursor:pointer}
@@ -44,21 +46,19 @@ body.drag,body.drag *{cursor:grabbing!important;user-select:none}
 <body>
 <div class="page" id="page">
   <canvas id="c" aria-hidden="true"></canvas>
+  <p class="hint" id="hint" aria-hidden="true">pull the thread</p>
   <nav><span class="logo">sw</span><ul><li><a href="#" aria-current="page">work</a></li><li><a href="#">about</a></li><li><a href="#">resume</a></li></ul></nav>
   <main class="hero" id="hero">
     <div>
       <p class="hey">hey im</p>
       <h1>sarah<b>!</b></h1>
       <p class="tag">a designer who loves untangling problems big or small</p>
-    </div>
-    <div class="notes">
-      <p><small>grounded in/</small>shipping fast, w/ small teams</p>
-      <p><small>currently/</small>a product designer @aquerius</p>
+      <p class="now">currently a product designer @aquerius · shipping fast, w/ small teams</p>
     </div>
   </main>
   <div class="foot">
     <span aria-hidden="true">↓</span>
-    <div class="ver"><button id="replay" type="button">Replay</button></div>
+    <div class="ver"><button id="replay" type="button">New tangle</button></div>
   </div>
 </div>
 <i id="sw1" style="color:var(--ink)" hidden></i><i id="sw2" style="color:rgb(43 47 56/.1)" hidden></i>
@@ -67,10 +67,10 @@ body.drag,body.drag *{cursor:grabbing!important;user-select:none}
   const $ = id => document.getElementById(id);
   const page = $('page'), cv = $('c'), ctx = cv.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const HOLD = 1200, PULL = 3800, ITER = 90, FRICTION = .88, SLACK = 1.07;
+  const PULL_DIST = 1.3, ITER = 90, FRICTION = .88, SLACK = 1.07;
   const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
   const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  let W, H, n, s, X, Y, PX, PY, A0, B0, A1, B1, grab = -1, ptr = [0, 0], t0, seed = 7, ink, shade;
+  let pulled = 0, hover = false, W, H, n, s, X, Y, PX, PY, A0, B0, A1, B1, grab = -1, ptr = [0, 0], t0, seed = 7, ink, shade;
 
   // Wavy tail from one point to another, with an optional loose loop along the way
   function tail(raw, a, b, loopAt, r, ph) {
@@ -90,9 +90,10 @@ body.drag,body.drag *{cursor:grabbing!important;user-select:none}
     W = page.clientWidth; H = page.clientHeight;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const rand = rng(seed), wide = W > 760;
-    // The knot sits in the open space between the name and the side notes
-    const cx = wide ? W * .6 : W * .68, cy = wide ? H * .4 : H * .6, R = Math.min(W, H) * (wide ? .15 : .1), raw = [];
-    const enter = [-W * .06, wide ? H * .24 : H * .54], exit = [W * 1.06, wide ? H * .58 : H * .66];
+    // The knot sits in the open right half of the hero (below the text on phones)
+    const cx = wide ? W * .7 : W * .6, cy = wide ? H * .45 : H * .37, R = Math.min(W, H) * (wide ? .17 : .11), raw = [];
+    const enter = [-W * .06, wide ? H * .2 : H * .3], exit = [W * 1.06, wide ? H * .62 : H * .44];
+    Object.assign($('hint').style, { left: cx + 'px', top: cy + R * 1.25 + 14 + 'px' });
 
     tail(raw, enter, [cx - R * .8, cy], null, 0, rand() * 6);
     let [x, y] = raw[raw.length - 1], head = 0, turn = 0;
@@ -128,9 +129,15 @@ body.drag,body.drag *{cursor:grabbing!important;user-select:none}
   }
 
   function step(now) {
-    const k = still ? 0 : ease(Math.min(Math.max((now - t0 - HOLD) / PULL, 0), 1));
+    const k = ease(Math.min(pulled / (W * PULL_DIST), 1));
+    $('hint').classList.toggle('gone', pulled > 20);
     const a = [A0[0] + (A1[0] - A0[0]) * k, A0[1] + (A1[1] - A0[1]) * k], b = [B0[0] + (B1[0] - B0[0]) * k, B0[1] + (B1[1] - B0[1]) * k];
     for (let i = 0; i < n; i++) { const vx = (X[i] - PX[i]) * FRICTION, vy = (Y[i] - PY[i]) * FRICTION; PX[i] = X[i]; PY[i] = Y[i]; X[i] += vx; Y[i] += vy; }
+    // The thread shies away from a nearby cursor
+    if (hover && grab < 0) for (let i = 1; i < n - 1; i++) {
+      const dx = X[i] - ptr[0], dy = Y[i] - ptr[1], d = Math.hypot(dx, dy);
+      if (d < 50 && d > .1) { const f = (50 - d) / d * .12; X[i] += dx * f; Y[i] += dy * f; }
+    }
     for (let it = 0; it < ITER; it++) {
       X[0] = a[0]; Y[0] = a[1]; X[n - 1] = b[0]; Y[n - 1] = b[1];
       if (grab >= 0) { X[grab] = ptr[0]; Y[grab] = ptr[1]; }
@@ -157,18 +164,25 @@ body.drag,body.drag *{cursor:grabbing!important;user-select:none}
 
   // Grab the thread anywhere on the hero; clicks elsewhere (links, buttons) work as normal
   const at = e => { const r = page.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const nearest = (p, r) => { let best = r * r, hit = -1; for (let i = 1; i < n - 1; i++) { const d = (X[i] - p[0]) ** 2 + (Y[i] - p[1]) ** 2; if (d < best) { best = d; hit = i; } } return hit; };
   addEventListener('pointerdown', e => {
     if (e.target.closest('a,button')) return;
-    const p = at(e); let best = 22 ** 2, hit = -1;
-    for (let i = 1; i < n - 1; i++) { const d = (X[i] - p[0]) ** 2 + (Y[i] - p[1]) ** 2; if (d < best) { best = d; hit = i; } }
+    const p = at(e), hit = nearest(p, e.pointerType === 'touch' ? 30 : 22);
     if (hit < 0) return;
     grab = hit; ptr = p; document.body.classList.add('drag'); e.preventDefault();
   });
-  addEventListener('pointermove', e => { ptr = at(e); });
+  addEventListener('pointermove', e => {
+    const p = at(e);
+    if (grab >= 0) pulled += Math.hypot(p[0] - ptr[0], p[1] - ptr[1]);
+    ptr = p; hover = e.pointerType === 'mouse';
+    if (hover && grab < 0) document.body.classList.toggle('can', !e.target.closest('a,button') && nearest(p, 22) >= 0);
+  });
+  document.addEventListener('pointerleave', () => { hover = false; });
+  addEventListener('touchstart', e => { const t = e.touches[0]; if (nearest(at(t), 30) >= 0) e.preventDefault(); }, { passive: false });
   const drop = () => { grab = -1; document.body.classList.remove('drag'); };
   addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 
-  $('replay').addEventListener('click', () => { seed++; build(); });
+  $('replay').addEventListener('click', () => { seed++; pulled = 0; build(); });
   let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(build, 150); }).observe(page);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', build);
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { build(); requestAnimationFrame(loop); });
