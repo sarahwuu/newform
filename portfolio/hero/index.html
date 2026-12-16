@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yarn name hero</title>
+<meta name="claude:search" content="An animated hero intro for a designer's portfolio. Under the words hey im, a ball of yarn rolls in and unwinds, its strand writing the name sarah in one continuous cursive line while the ball shrinks to a small knot, then a tagline about untangling problems fades in. Off-white grid paper, charcoal ink, small nav and side notes, with a replay button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafaf9,#1b1d22);--ink:light-dark(#2b2f38,#f1f0ec);--soft:light-dark(#6b6f78,#a9abb2);--line:light-dark(#ececea,#26282e);--ply:light-dark(#555b68,#c9c7c0);--hi:light-dark(#8a909c,#ffffff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px}
+.page{min-height:100%;display:grid;grid-template-rows:auto 1fr auto;padding:0 max(5vw,16px)}
+nav{display:flex;justify-content:space-between;align-items:center;padding-block:28px;font-size:18px}
+nav .logo{font:italic 26px/1 Georgia,serif;letter-spacing:-.06em}
+nav ul{display:flex;gap:clamp(18px,4vw,54px);list-style:none;margin:0;padding:0}
+nav a{color:inherit;text-decoration:none;padding-block:4px}
+nav a[aria-current]{border-bottom:2px solid}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);align-items:end;gap:32px;padding-block:6vh}
+.hey{margin:0 0 0 .3em;font-size:clamp(28px,4.4vw,58px);line-height:1.05;font-weight:500}
+h1{margin:0;width:min(100%,620px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.tag{margin:.6em 0 0 .3em;font-size:clamp(18px,2vw,24px);line-height:1.35;max-width:40ch}
+.tag span{display:inline-block}
+.notes{display:grid;gap:18px;font-size:clamp(16px,1.5vw,20px);padding-bottom:6px}
+.notes p{margin:0}.notes small{display:block;color:var(--soft);font-size:.82em}
+.foot{display:flex;justify-content:center;align-items:center;position:relative;padding-block:24px 32px;color:var(--soft)}
+.replay{position:absolute;right:0;min-height:44px;padding:0 18px;border:1.5px solid var(--ink);border-radius:99px;background:var(--bg);color:var(--ink);font:500 15px "DM Sans",sans-serif;cursor:pointer}
+.replay:hover{background:var(--ink);color:var(--bg)}
+.replay:focus-visible{outline:3px solid var(--soft);outline-offset:3px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}nav{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="page">
+  <nav><span class="logo">sw</span><ul><li><a href="#" aria-current="page">work</a></li><li><a href="#">about</a></li><li><a href="#">resume</a></li></ul></nav>
+  <main class="hero">
+    <div>
+      <p class="hey">hey im</p>
+      <h1>
+        <span class="sr">sarah!</span>
+        <svg viewBox="-70 40 670 215" aria-hidden="true">
+          <defs><clipPath id="clip"><circle r="44"/></clipPath></defs>
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="11">
+            <path id="strand" stroke="var(--ink)" d="
+              M30 222 C70 150 120 70 165 70 C120 55 70 80 80 115 C90 150 150 160 145 200 C140 240 70 240 55 210
+              C80 225 150 220 190 180 C200 160 220 150 238 158
+              C215 140 180 155 182 190 C184 225 225 225 238 160 C234 195 236 222 255 222 C270 222 280 200 290 175
+              C293 160 298 150 300 150 C310 158 318 155 325 150 C325 175 322 205 330 222
+              C345 205 375 150 420 160 C395 140 362 158 364 190 C366 225 408 225 420 160 C416 195 418 222 437 222 C450 222 458 210 462 195
+              C470 150 490 70 480 60 C470 50 455 80 462 140 C465 180 462 205 462 222
+              C470 180 490 155 505 160 C520 165 515 200 520 222 C525 230 540 222 552 208"/>
+            <path id="ply" stroke="var(--hi)" stroke-opacity=".28" stroke-width="7"/>
+          </g>
+          <g id="bang" fill="var(--ink)" opacity="0"><path d="M566 86 L581 86 L575 186 L571 186Z"/><circle cx="573" cy="214" r="9"/></g>
+          <g id="ball">
+            <g id="spin">
+              <circle r="44" fill="var(--ink)"/>
+              <g clip-path="url(#clip)" fill="none" stroke="var(--ply)" stroke-width="4">
+                <path d="M-50 -18C-20 -40 20 -40 50 -18M-50 0C-20 -22 20 -22 50 0M-50 18C-20 -4 20 -4 50 18M-50 36C-20 14 20 14 50 36"/>
+                <path d="M-12 -50C-34 -20 -34 20 -12 50M8 -50C-14 -20 -14 20 8 50M28 -50C6 -20 6 20 28 50" stroke="var(--hi)" stroke-width="3"/>
+              </g>
+            </g>
+          </g>
+        </svg>
+      </h1>
+      <p class="tag" id="tag">a designer who loves untangling problems big or small</p>
+    </div>
+    <div class="notes">
+      <p><small>grounded in/</small>shipping fast, w/ small teams</p>
+      <p><small>currently/</small>a product designer @aquerius</p>
+    </div>
+  </main>
+  <div class="foot"><span aria-hidden="true">↓</span><button class="replay" id="replay" type="button">Replay</button></div>
+</div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const strand = $('strand'), ply = $('ply'), ball = $('ball'), spin = $('spin'), tag = $('tag'), bang = $('bang');
+  ply.setAttribute('d', strand.getAttribute('d'));
+  const L = strand.getTotalLength();
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const R = 44, rollIn = 600, write = 2800, from = 300;
+  const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+  tag.innerHTML = tag.textContent.split(' ').map(w => `<span>${w}</span>`).join(' ');
+  const words = [...tag.children];
+  strand.style.strokeDasharray = `${L} ${L}`;
+  let raf = 0;
+
+  // Draw the unwound length of yarn; the ply texture follows it
+  function draw(len) {
+    strand.style.strokeDashoffset = L - len;
+    const d = [];
+    for (let s = 0; s + 9 < len; s += 9) d.push(2, 7);
+    d.push(0, L * 2);
+    ply.style.strokeDasharray = d.join(' ');
+  }
+  // Ball sits on the pen tip, shrinking as it unwinds and spinning as it travels
+  function ballAt(x, y, scale, travelled) {
+    ball.setAttribute('transform', `translate(${x} ${y - R * scale * .35}) scale(${scale})`);
+    spin.setAttribute('transform', `rotate(${travelled / (R * scale) * 57.3})`);
+  }
+
+  function showTag(instant) {
+    bang.animate([{ opacity: 0, transform: 'translateY(-18px)' }, { opacity: 1, transform: 'none' }],
+      { duration: instant ? 0 : 420, easing: 'cubic-bezier(.3,1.6,.5,1)', fill: 'both' });
+    ball.animate([{ opacity: 1 }, { opacity: 0 }], { duration: instant ? 0 : 400, fill: 'both' });
+    words.forEach((w, i) => w.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+      { duration: instant ? 0 : 420, delay: instant ? 0 : 200 + i * 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }));
+  }
+
+  function reset() {
+    cancelAnimationFrame(raf);
+    [bang, ball, ...words].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+    bang.style.opacity = 0;
+    words.forEach(w => w.style.opacity = 0);
+  }
+
+  function finalState() { reset(); draw(L); ballAt(0, 0, 0, 0); ball.style.opacity = 0; showTag(true); }
+
+  function play() {
+    reset();
+    ball.style.opacity = 1;
+    const p0 = strand.getPointAtLength(0);
+    const t0 = performance.now();
+    const step = now => {
+      const t = now - t0;
+      if (t < rollIn) {
+        const k = 1 - (1 - t / rollIn) ** 3, back = (1 - k) * from;
+        draw(0); ballAt(p0.x - back, p0.y, 1, -back);
+      } else {
+        const k = Math.min((t - rollIn) / write, 1), len = ease(k) * L, p = strand.getPointAtLength(len);
+        draw(len); ballAt(p.x, p.y, 1 - .75 * ease(k), len);
+        if (k === 1) return showTag();
+      }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  }
+
+  $('replay').addEventListener('click', () => still ? finalState() : play());
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => still ? finalState() : play());
+}
+</script>
+</body>
+</html>
