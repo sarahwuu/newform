@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tangled thread</title>
-<meta name="claude:search" content="A thin red thread lies tangled in a loose knot on a blush pink surface, with long wavy tails running off both edges. After a moment both ends are pulled and the loops slip out of the knot until the thread lies across the screen. The thread is a physics simulation you can grab and drag, and a button makes a new tangle.">
+<meta name="claude:search" content="A thin charcoal thread lies tangled in a loose knot on an off-white surface, with long wavy tails running off both edges. After a moment both ends are pulled and the loops slip out of the knot until the thread lies across the screen. The thread is a physics simulation you can grab and drag, and a button makes a new tangle.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#efc6b8,#2a1614);--thread:light-dark(#e2332c,#ff5b4f);--shade:light-dark(rgb(120 40 30/.1),rgb(0 0 0/.3));--ink:light-dark(#5a2a22,#f3d6cd)}
+:root{color-scheme:light dark;--bg:light-dark(#fafaf9,#1b1d22);--thread:light-dark(#2b2f38,#f1f0ec);--shade:light-dark(rgb(43 47 56/.1),rgb(0 0 0/.35));--ink:light-dark(#2b2f38,#f1f0ec)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -20,11 +20,11 @@ canvas.drag{cursor:grabbing}
 .bar p{margin:0;opacity:.75}
 button{pointer-events:auto;min-height:44px;padding:0 18px;border:1.5px solid var(--ink);border-radius:99px;background:transparent;color:var(--ink);font:500 15px "DM Sans",sans-serif;cursor:pointer}
 button:hover{background:var(--ink);color:var(--bg)}
-button:focus-visible{outline:3px solid var(--thread);outline-offset:3px}
+button:focus-visible{outline:3px solid #8a909c;outline-offset:3px}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="A tangled red thread that untangles when its ends are pulled"></canvas>
+<canvas id="c" aria-label="A tangled thread that untangles when its ends are pulled"></canvas>
 <i id="sw1" style="color:var(--thread)" hidden></i><i id="sw2" style="color:var(--shade)" hidden></i>
 <div class="bar"><p>Drag the thread anywhere</p><button id="again" type="button">New tangle</button></div>
 <script>
